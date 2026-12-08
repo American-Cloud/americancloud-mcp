@@ -8,6 +8,39 @@ See [`VERSIONING.md`](./VERSIONING.md) for how MCP versions relate to the SDK an
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-08
+
+### Changed
+
+- The server uses `@americancloud/sdk` 1.10.1, which tracks API 1.10.1. The
+  tool set and the tool arguments are the same.
+- `create_vm` and `get_cost_estimate_vm`: `vmSpecs.memoryMb` has a minimum of
+  1024, and `vmSpecs.rootDiskGb` has a minimum of 30. These are the minimums
+  of the API. A smaller value now fails in the tool, before the request.
+- API answers that are different in this version. The error text of a tool
+  shows the status and the `code`:
+  - `create_vm`, `scale_vm`, `create_block_storage_volume` and
+    `reserve_public_ip` answer `409` with `code` `resource_limit_reached`
+    when the request does not fit the resource limit of the account. The same
+    request gets the same answer. Contact support to raise the limit, or
+    remove resources that the account no longer uses.
+  - `create_vm` and `create_kubernetes_cluster` answer `400` with `code`
+    `network_not_found` for a network that is not in the account or is in a
+    different region.
+  - `list_public_ips_by_vpc` and `list_public_ips_by_isolated_network` answer
+    `404` for a VPC or a network that does not exist in the account.
+  - `create_egress_rule` and `update_egress_rule` answer `409` with `code`
+    `egress_rule_overlap` when the rule conflicts with a different rule of
+    the network.
+  - `upgrade_kubernetes_cluster` answers `400` when the cluster is not
+    running, or when the version is not a valid upgrade.
+
+### Fixed
+
+- An error answer whose body is not JSON, for example an HTML page from a
+  gateway, no longer puts the full body in the error text of the tool. The
+  text gives the status code and says that the answer has no error detail.
+
 ## [0.9.2] - 2026-11-12
 
 ### Changed

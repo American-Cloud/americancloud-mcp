@@ -23,8 +23,12 @@ const vmId = z.string().describe("VM identifier (UUID), from list_vms or create_
 const vmSpecs = z
   .object({
     vcpu: z.number().min(1).describe("Number of virtual CPUs."),
-    memoryMb: z.number().int().min(512).describe("Memory in megabytes (e.g. 2048 for 2 GB)."),
-    rootDiskGb: z.number().int().min(25).describe("Root disk size in gigabytes (minimum 25)."),
+    memoryMb: z
+      .number()
+      .int()
+      .min(1024)
+      .describe("Memory in megabytes (minimum 1024, e.g. 2048 for 2 GB)."),
+    rootDiskGb: z.number().int().min(30).describe("Root disk size in gigabytes (minimum 30)."),
   })
   .describe(
     "VM size. Must be within the chosen package's limits (see list_vm_packages for min/max).",

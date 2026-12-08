@@ -91,3 +91,18 @@ test("a 504 from the gateway carries the same advice", () => {
   assert.match(out, /\(504\): Gateway Time-out/);
   assert.match(out, /List or get the resource before you try again/);
 });
+
+test("does not pass an HTML error page to the agent", () => {
+  const page = `<!doctype html><html><head><title>403 Forbidden</title></head><body>${"x".repeat(12000)}</body></html>`;
+  const out = text(apiError(403, page));
+  assert.match(out, /^American Cloud API error \(403\): The answer has no error detail\./);
+  assert.doesNotMatch(out, /<html|doctype|xxxx/);
+  assert.ok(out.length < 300);
+});
+
+test("keeps the no-answer advice for a 504 with a body that is not JSON", () => {
+  const out = text(apiError(504, "<html><body>504 Gateway Time-out</body></html>"));
+  assert.match(out, /\(504\): The answer has no error detail\./);
+  assert.match(out, /List or get the resource before you try again/);
+  assert.doesNotMatch(out, /<html/);
+});

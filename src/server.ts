@@ -431,6 +431,14 @@ const NO_ANSWER_IN_TIME =
   "The request got no answer in time. The operation can still have completed on the server. " +
   "List or get the resource before you try again, so that you do not create it twice.";
 
+/**
+ * The text for an error answer whose body is not an API error object. A
+ * gateway in front of the API sends such an answer, often as a full HTML page.
+ */
+const NOT_AN_API_ERROR_BODY =
+  "The answer has no error detail. A gateway in front of the API probably sent it, not the API. " +
+  "Try again in a few minutes.";
+
 export function toErrorResult(toolName: string, err: unknown): CallToolResult {
   if (err instanceof AmericancloudApiTimeoutError) {
     return { isError: true, content: [{ type: "text", text: `${toolName}: ${NO_ANSWER_IN_TIME}` }] };
@@ -445,9 +453,14 @@ export function toErrorResult(toolName: string, err: unknown): CallToolResult {
         }
       | undefined;
     const status = err.statusCode ?? body?.statusCode;
-    const msg = Array.isArray(body?.message)
-      ? body.message.join("; ")
-      : (body?.message ?? err.message);
+    // A string body is not an API error object. Do not give it to the agent:
+    // it can be a full HTML page, and `err.message` holds a copy of it.
+    const msg =
+      typeof err.body === "string"
+        ? NOT_AN_API_ERROR_BODY
+        : Array.isArray(body?.message)
+          ? body.message.join("; ")
+          : (body?.message ?? err.message);
     // `code` is the machine-readable reason. Give it to the agent, because it
     // separates causes that share a status: a 409 that means "still being set
     // up, retry" from one that means "being deleted, stop". The message text
