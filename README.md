@@ -2,7 +2,7 @@
 
 Manage [American Cloud](https://americancloud.com) infrastructure from Claude,
 ChatGPT, Grok, Cursor, Codex, and any other [MCP](https://modelcontextprotocol.io)
-client: 179 tools across compute, storage, networking, Kubernetes, databases,
+client: 180 tools across compute, storage, networking, Kubernetes, databases,
 WordPress, and DNS.
 
 There are two ways to connect:

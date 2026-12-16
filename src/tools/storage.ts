@@ -4,10 +4,12 @@
 import { z } from "zod";
 import type { AmericancloudApi, AmericancloudApiClient } from "@americancloud/sdk";
 import { defineTool, type ToolDef } from "../tooldef.js";
-import { pagination } from "../schemas.js";
+import { pagination, vmSpecs } from "../schemas.js";
 
 // CreateSnapshotDto is interface+namespace merged (carries the type enum).
 type CreateSnapshotDto = Parameters<AmericancloudApiClient["snapshots"]["createSnapshots"]>[0];
+// The request of createSnapshotVm: the snapshot ID and the CreateSnapshotVmDto body.
+type CreateSnapshotVmRequest = Parameters<AmericancloudApiClient["snapshots"]["createSnapshotVm"]>[0];
 
 // ── blockStorage shapes ────────────────────────────────────────────────────
 const listBlockStorageShape = {
@@ -73,6 +75,44 @@ const getSnapshotShape = {
 const deleteSnapshotShape = {
   id: z.string().describe("Snapshot identifier (UUID) to delete."),
 } satisfies Record<keyof AmericancloudApi.DeleteSnapshotsRequest, z.ZodTypeAny>;
+
+const createVmFromSnapshotShape = {
+  id: z
+    .string()
+    .describe("Identifier (UUID) of a root disk snapshot with status Available, from list_snapshots."),
+  name: z.string().min(1).describe("VM name."),
+  vmPackage: z
+    .string()
+    .describe('VM package label, e.g. "standard-custom" (from list_vm_packages).'),
+  vmSpecs,
+  network: z
+    .string()
+    .optional()
+    .describe(
+      "UUID of an existing network in the region of the snapshot. Omit to have an isolated network created for the VM automatically.",
+    ),
+  subscriptionPeriod: z
+    .enum(["hourly", "monthly"])
+    .describe('Billing period: "hourly" (pay per hour) or "monthly".'),
+  tags: z.array(z.string()).optional().describe("Tags to attach to the VM."),
+  keypairs: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Names of SSH key pairs to install for the default login user cloud (from list_ssh_keys). Connect with ssh cloud@<public-ip>.",
+    ),
+  userdata: z
+    .string()
+    .optional()
+    .describe("Base64-encoded cloud-init userdata script to run on first boot."),
+} satisfies Record<keyof CreateSnapshotVmRequest, z.ZodTypeAny>;
+
+type _CheckCreateVmFromSnapshot =
+  z.infer<z.ZodObject<typeof createVmFromSnapshotShape>> extends CreateSnapshotVmRequest
+    ? true
+    : never;
+const _checkCreateVmFromSnapshot: _CheckCreateVmFromSnapshot = true;
+void _checkCreateVmFromSnapshot;
 
 const revertSnapshotShape = {
   id: z.string().describe("Snapshot identifier (UUID) to revert its volume to."),
@@ -323,6 +363,19 @@ export const storageTools: ToolDef[] = [
     idempotent: true,
     inputSchema: revertSnapshotShape,
     run: (client, args) => client.snapshots.revertSnapshots(args),
+  }),
+  defineTool({
+    name: "create_vm_from_snapshot",
+    title: "Create VM from snapshot",
+    description:
+      "Create a new VM from a root disk snapshot: the VM gets the disk contents of the snapshot and the image of its source VM, in the region of the snapshot. This also works after the source VM was reinstalled or deleted. Takes the same arguments as create_vm without image, region and networkAccess; rootDiskGb must be at least the snapshot size. Billing starts when the VM is created. Returns the new VM with status creating: poll get_vm until it reaches STARTED. To open ports, use create_port_forwarding_rule and create_firewall_rule afterwards.",
+    group: "storage",
+    sdkRef: "snapshots.createSnapshotVm",
+    readOnly: false,
+    additive: true,
+    idempotent: false,
+    inputSchema: createVmFromSnapshotShape,
+    run: (client, args) => client.snapshots.createSnapshotVm(args),
   }),
 
   // ── objectStorage ──

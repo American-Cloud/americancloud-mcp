@@ -57,6 +57,9 @@ export const TOOL_PERMISSIONS: Readonly<Record<string, string>> = {
   "snapshots.deleteSnapshots": "cmp:snapshot:manage",
   "snapshots.getCostEstimateSnapshots": "cmp:snapshot:read",
   "snapshots.revertSnapshots": "cmp:snapshot:manage",
+  // The API also needs a snapshot permission (read or manage). The VM permission is the one
+  // that a snapshot user can lack, so the error names it.
+  "snapshots.createSnapshotVm": "cmp:virtualmachines:manage",
   "objectStorage.listUnitsObjectStorage": "cmp:objectstorage:read",
   "objectStorage.createUnitObjectStorage": "cmp:objectstorage:manage",
   "objectStorage.listBucketsObjectStorage": "cmp:objectstorage:read",

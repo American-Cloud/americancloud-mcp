@@ -5,7 +5,7 @@
 import { z } from "zod";
 import type { AmericancloudApi, AmericancloudApiClient } from "@americancloud/sdk";
 import { defineTool, type ToolDef } from "../tooldef.js";
-import { pagination } from "../schemas.js";
+import { pagination, vmSpecs } from "../schemas.js";
 
 /**
  * For DTOs that are interface+namespace merged in the SDK (e.g. CreateVmDto
@@ -19,20 +19,6 @@ type CreateVmDto = Parameters<AmericancloudApiClient["vms"]["createVms"]>[0];
 // Local field builders (shared pagination lives in ../schemas.ts)
 // ---------------------------------------------------------------------------
 const vmId = z.string().describe("VM identifier (UUID), from list_vms or create_vm.");
-
-const vmSpecs = z
-  .object({
-    vcpu: z.number().min(1).describe("Number of virtual CPUs."),
-    memoryMb: z
-      .number()
-      .int()
-      .min(1024)
-      .describe("Memory in megabytes (minimum 1024, e.g. 2048 for 2 GB)."),
-    rootDiskGb: z.number().int().min(30).describe("Root disk size in gigabytes (minimum 30)."),
-  })
-  .describe(
-    "VM size. Must be within the chosen package's limits (see list_vm_packages for min/max).",
-  );
 
 const networkAccess = z
   .object({

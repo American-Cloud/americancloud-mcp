@@ -8,6 +8,33 @@ See [`VERSIONING.md`](./VERSIONING.md) for how MCP versions relate to the SDK an
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-15
+
+### Added
+
+- `create_vm_from_snapshot`: creates a new VM from a root disk snapshot
+  (`POST /storage/snapshots/{id}/create-vm`). The VM gets the disk contents of
+  the snapshot and the image of its source VM, in the region of the snapshot,
+  also after the source VM was reinstalled or deleted. It takes the arguments
+  of `create_vm` without `image`, `region` and `networkAccess`. It is a write
+  tool: the stdio server registers it only with `--allow-writes`. The hosted
+  server needs the `cmp:virtualmachines:manage` permission and a snapshot
+  permission for it.
+
+### Changed
+
+- The server uses `@americancloud/sdk` 1.11.0, which tracks API 1.11.0. No
+  tool is removed or renamed, and the arguments of the other tools do not
+  change.
+- API answers that are different in this version. The error text of a tool
+  shows the status and the message:
+  - `create_vm`, `get_cost_estimate_vm` and `scale_vm` answer `400` when the
+    vCPU, the memory or the root disk is outside the range of the VM package.
+    The message names the field and the range. A scale checks only the values
+    that it changes.
+  - `delete_vm` answers `409` while the VM is still being created. Send the
+    delete again after a few minutes.
+
 ## [0.9.3] - 2026-12-08
 
 ### Changed
