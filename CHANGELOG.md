@@ -8,6 +8,53 @@ See [`VERSIONING.md`](./VERSIONING.md) for how MCP versions relate to the SDK an
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
+### Changed
+
+- The descriptions of four tools now state a result that the tool name does
+  not tell. The arguments and the answers of these four tools do not change.
+  - `create_egress_rule`: a rule does the opposite of the
+    `defaultEgressPolicy` of the network. On an `allow` network a rule blocks
+    the traffic that it matches; on a `deny` network a rule permits it. The
+    description tells the assistant to read the policy with
+    `get_isolated_network` first, and that the `action` field of the answer
+    shows what the rule does: `allow` or `deny`. A network can have no
+    `defaultEgressPolicy` value. Then the answer has no `action`, and the
+    description tells the assistant to say to the user that the effect of the
+    rule is not known before it creates the rule.
+  - `update_egress_rule`: the update replaces the rule, and the answer holds
+    the new rule ID. The old ID no longer exists.
+  - `update_vm_hostname`: the new value is also the VM name that `get_vm` and
+    `list_vms` show. The new name can take a short time to show in `get_vm`
+    and `list_vms`. The guest operating system takes the new hostname after a
+    stop and a start of the VM. The description tells the assistant to ask the
+    user before it stops the VM.
+  - `update_dns_record`: an update with no `ttl` sets the TTL to 14400
+    seconds, so send the current `ttl` again to keep it. The `ttl` argument
+    text of the DNS tools now names that default. It also says that an MX, NS
+    or TXT record has one TTL for all values with the same name and type, so
+    a create or an update sets the TTL of each of them.
+- `update_egress_rule` no longer has the idempotent annotation. The update
+  gives the rule a new ID, so a second call with the old ID fails.
+- `create_kubernetes_cluster` and `get_cost_estimate_kubernetes`: the
+  `controlPackage` and `workerPackage` argument text now says that the
+  packages of the control-plane nodes and of the worker nodes must have the
+  same tier. When you send `package` with one override, `package` sizes the
+  other node type, so the override must have the tier of `package`. The API
+  refuses a pair with two tiers from version 1.11.1.
+- `create_firewall_rule`: the `type` argument accepts `Ingress` only. The
+  rule is always inbound, and the description names `create_egress_rule` for
+  outbound traffic. From API 1.11.1, `Egress` answers an error; before, it
+  made an inbound rule.
+- `create_port_forwarding_rule`: the description and the `tierId` text say
+  that the first rule on a VPC public IP sets the tier of the IP, and that
+  each later rule uses that tier. With no `tierId`, the rule uses the tier of
+  the IP (API 1.11.1).
+- `enable_static_nat`: the description says which public IP to use, that a
+  VPC public IP with no rules takes the VPC tier of the VM (API 1.11.1), and
+  that a VM has static NAT on one IP at a time.
+
 ## [0.10.0] - 2026-12-15
 
 ### Added

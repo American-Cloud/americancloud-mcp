@@ -44,11 +44,11 @@ const createKubernetesClusterShape = {
   controlPackage: z
     .string()
     .optional()
-    .describe("Package label for the control-plane nodes (from list_kubernetes_packages). Overrides package."),
+    .describe("Package label for the control-plane nodes (from list_kubernetes_packages). Overrides package. Must have the same tier as the package of the worker nodes (workerPackage, or package when workerPackage is absent); list_kubernetes_packages gives the tier."),
   workerPackage: z
     .string()
     .optional()
-    .describe("Package label for the worker nodes (from list_kubernetes_packages). Overrides package."),
+    .describe("Package label for the worker nodes (from list_kubernetes_packages). Overrides package. Must have the same tier as the package of the control-plane nodes (controlPackage, or package when controlPackage is absent); list_kubernetes_packages gives the tier."),
   region: z.string().describe('Region label, e.g. "us-west-0" (from list_regions).'),
   version: z.string().describe("Kubernetes version (from list_kubernetes_versions)."),
   controlNodes: z.number().int().min(1).describe("Number of control-plane nodes."),

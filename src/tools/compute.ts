@@ -380,7 +380,8 @@ export const computeTools: ToolDef[] = [
   defineTool({
     name: "update_vm_hostname",
     title: "Update VM hostname",
-    description: "Change the hostname of a virtual machine.",
+    description:
+      "Rename a virtual machine. The new value becomes the VM's name in the account, as get_vm and list_vms show it, and its hostname. The new name can take a short time to show in get_vm and list_vms. The guest operating system takes the new hostname only after a stop and a start of the VM with power_vm. Ask the user before you stop the VM.",
     group: "compute",
     sdkRef: "vms.updateHostnameVms",
     readOnly: false,

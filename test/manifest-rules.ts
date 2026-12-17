@@ -206,3 +206,113 @@ test("destructiveHint is true for each write tool that is not additive, and the 
     }
   }
 });
+
+/** Send `initialize` to a server and return its instructions. */
+async function serverInstructions(opts: ServerOptions): Promise<string> {
+  const server = buildServer(opts);
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const answer = new Promise<{ result: { instructions?: string } }>((resolve) => {
+    clientSide.onmessage = (m) => resolve(m as unknown as { result: { instructions?: string } });
+  });
+  await clientSide.start();
+  await clientSide.send({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "rules", version: "0" } },
+  });
+  const { result } = await answer;
+  await server.close();
+  return result.instructions ?? "";
+}
+
+/** Each `description` in a JSON schema, at each level. */
+function schemaText(schema: unknown, texts: string[]): void {
+  if (Array.isArray(schema)) {
+    for (const v of schema) schemaText(v, texts);
+    return;
+  }
+  if (typeof schema !== "object" || schema === null) return;
+  const s = schema as Record<string, unknown>;
+  // A string is not a schema, so the walk skips it. An argument named
+  // "description" is an object here, and the walk reads it.
+  if (typeof s.description === "string") texts.push(s.description);
+  for (const v of Object.values(s)) schemaText(v, texts);
+}
+
+/**
+ * A text that names a tool must name a tool that exists. The test reads the
+ * description of each tool, the description of each argument at each level,
+ * and the instructions of both server modes. A word is a tool name when its
+ * first part is the first part of a tool name, for example "get_" or
+ * "list_".
+ */
+test("each tool name in a description is a registered tool", async () => {
+  const names = new Set([...ALL_TOOLS.map((t) => t.name), "get_server_info"]);
+  const verbs = new Set([...names].map((n) => n.split("_")[0]));
+  const unknown: string[] = [];
+  const check = (where: string, text: string): void => {
+    for (const [word] of text.matchAll(/\b[a-z]+(?:_[a-z0-9]+)+\b/g)) {
+      if (verbs.has(word.split("_")[0]!) && !names.has(word)) unknown.push(`${where} -> ${word}`);
+    }
+  };
+  const tools = await listTools({ mode: "hosted", clientSource: { kind: "request" } });
+  assert.equal(tools.length, ALL_TOOLS.length + 1, "the hosted server lists all tools");
+  for (const t of tools) {
+    const texts: string[] = [];
+    schemaText(t.inputSchema, texts);
+    check(t.name, t.description ?? "");
+    for (const text of texts) check(`${t.name} (argument)`, text);
+  }
+  const client = new AmericancloudApiClient({ token: "rules-dummy" });
+  const stdio: ServerOptions = {
+    mode: "stdio",
+    clientSource: { kind: "fixed", client },
+    credential: "api-token",
+    services: "all",
+    readOnly: true,
+  };
+  for (const opts of [stdio, { mode: "hosted", clientSource: { kind: "request" } } as const]) {
+    const instructions = await serverInstructions(opts);
+    assert.ok(instructions.length > 0, `${opts.mode}: the server has instructions`);
+    check(`${opts.mode} instructions`, instructions);
+  }
+  assert.deepEqual(unknown, [], "descriptions that name a tool that does not exist");
+});
+
+/**
+ * Each of these tools has a result that the user does not expect from its
+ * name. The description must tell the model about the result, so that the
+ * model does not do the opposite of the request of the user.
+ */
+const REQUIRED_DESCRIPTION_FACTS: Record<string, RegExp[]> = {
+  // A rule does the opposite of the default egress policy of the network.
+  // The action field of the response tells what the rule does. A network can
+  // have no policy value; then the model tells the user that the effect is
+  // not known, and the response has no action.
+  create_egress_rule: [/defaultEgressPolicy/, /get_isolated_network/, /"allow" network[^;]*blocks/, /"deny" network[^.]*permits/, /defaultEgressPolicy is absent, tell the user/, /effect of the rule is not known/, /action field of the response, when present/],
+  // The update deletes the old rule and creates a new rule with a new ID.
+  update_egress_rule: [/replaces the rule/, /new rule ID/],
+  // The call also changes the VM name, and the guest needs a stop and a start.
+  // The model asks the user before it stops the VM. The new name shows in
+  // get_vm only after a short delay.
+  update_vm_hostname: [/name in the account/, /can take a short time to show in get_vm/, /stop and a start/, /Ask the user before you stop the VM/],
+  // An update with no ttl sets the TTL to the default, 14400 seconds.
+  update_dns_record: [/omitted ttl resets to 14400 seconds/, /current ttl/],
+  // The rule is always inbound. An outbound rule is a different tool.
+  create_firewall_rule: [/inbound/, /create_egress_rule/],
+  // On a VPC IP, the first rule sets the tier of the IP.
+  create_port_forwarding_rule: [/VPC tier of the IP/, /first rule on the IP sets that tier/],
+  // A VPC IP with no rules takes the tier of the VM. One IP for each VM.
+  enable_static_nat: [/not the source NAT IP/, /takes the VPC tier of the VM/, /disable_static_nat on the other IP first/],
+};
+
+test("descriptions state the results that the user does not expect", () => {
+  const byName = new Map(ALL_TOOLS.map((t) => [t.name, t]));
+  for (const [name, facts] of Object.entries(REQUIRED_DESCRIPTION_FACTS)) {
+    const def = byName.get(name);
+    assert.ok(def, `${name} is a tool`);
+    for (const fact of facts) assert.match(def.description, fact, `${name} description`);
+  }
+});

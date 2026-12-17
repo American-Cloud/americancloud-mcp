@@ -21,7 +21,9 @@ const ttl = z
   .min(60)
   .max(86400)
   .optional()
-  .describe("Time to live in seconds (60–86400). Omit to use the zone default.");
+  .describe(
+    "Time to live in seconds (60–86400). Omit to use the default, 14400 seconds. For MX, NS and TXT records, one TTL applies to all values with that name and type, so a create or an update sets the TTL of each of them.",
+  );
 const priority = z
   .number()
   .int()
@@ -168,7 +170,7 @@ export const dnsTools: ToolDef[] = [
     name: "update_dns_record",
     title: "Update DNS record",
     description:
-      "Update an existing DNS record. Identify the record to change with currentName + currentType, then supply the new name, type, content, and optional ttl/priority/weight/port. Requires the zone ID.",
+      "Update an existing DNS record. Identify the record to change with currentName + currentType, then supply the new name, type, content, and optional ttl/priority/weight/port. An omitted ttl resets to 14400 seconds, so send the current ttl from list_dns_records to keep it. Requires the zone ID.",
     group: "dns",
     sdkRef: "dnsRecords.updateDnsRecords",
     readOnly: false,
