@@ -8,6 +8,36 @@ See [`VERSIONING.md`](./VERSIONING.md) for how MCP versions relate to the SDK an
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-21
+
+### Added
+
+- `set_object_storage_usage_alert`: sets the usage level, in GB, at which an
+  object storage unit sends one email alert
+  (`PUT /object-storage/units/{storageUnitId}/usage-alert`). `thresholdGb` is
+  a whole number from 1 to 1,000,000, or `null` to remove the alert. The alert
+  arms again when usage drops below 90% of the level or when the level
+  changes. The alert does not limit storage. It is a write tool: the stdio
+  server registers it only with `--allow-writes`. The hosted server needs the
+  `cmp:objectstorage:manage` permission for it.
+
+### Changed
+
+- The server uses `@americancloud/sdk` 1.13.0, which tracks API 1.13.0. No
+  tool is removed or renamed, and the arguments of the other tools do not
+  change.
+- `list_object_storage_units`: each unit has `usageAlertGb`, the alert level
+  in GB, or `null` when the unit has no alert. The description says so.
+- `list_object_storage_buckets`: `s3Path` is now the URL of the bucket, in the
+  form `https://<endpoint>/<tenant>:<bucket>`. A public object opens at
+  `s3Path` followed by `/<key>`. The description says so.
+- `get_vm`, `list_vms` and `create_vm`: each VM has `legacyPlan`. It is `true`
+  for a VM on an older fixed-size plan.
+- `scale_vm` answers `409` with `code` `vm_resize_not_supported` for a VM
+  whose `legacyPlan` is `true`. Before, the API answered `500`. The
+  description tells the assistant that the user moves such a VM to a current
+  plan in the console before a resize.
+
 ## [0.10.1] - 2026-12-17
 
 ### Changed

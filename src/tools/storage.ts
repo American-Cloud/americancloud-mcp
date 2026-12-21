@@ -169,6 +169,17 @@ const setObjectStorageQuotaShape = {
   removeLimit: z.boolean().optional().describe("Set true to remove any size limit (unlimited)."),
 } satisfies Record<keyof AmericancloudApi.SetUserQuotaRequestDto, z.ZodTypeAny>;
 
+const setObjectStorageUsageAlertShape = {
+  storageUnitId: z.string().describe("Storage unit identifier to set the alert on (the storageUnitId from list_object_storage_units)."),
+  thresholdGb: z
+    .number()
+    .int()
+    .min(1)
+    .max(1000000)
+    .nullable()
+    .describe("Usage level in gigabytes at which the unit sends one email alert: a whole number from 1 to 1,000,000. Send null to remove the alert."),
+} satisfies Record<keyof AmericancloudApi.SetUsageAlertRequestDto, z.ZodTypeAny>;
+
 const deleteObjectStorageUnitShape = {
   storageUnitId: z.string().describe("Storage unit identifier to delete (the storageUnitId from list_object_storage_units)."),
 } satisfies Record<keyof AmericancloudApi.DeleteUnitObjectStorageRequest, z.ZodTypeAny>;
@@ -383,7 +394,7 @@ export const storageTools: ToolDef[] = [
     name: "list_object_storage_units",
     title: "List object storage units",
     description:
-      "List your S3-compatible object storage units, optionally with usage figures. A unit contains buckets and has its own access keys. A null maxBuckets or limitKb means unlimited.",
+      "List your S3-compatible object storage units, optionally with usage figures. A unit contains buckets and has its own access keys. A null maxBuckets or limitKb means unlimited. usageAlertGb is the usage alert level in GB, or null when the unit has no alert.",
     group: "storage",
     sdkRef: "objectStorage.listUnitsObjectStorage",
     readOnly: true,
@@ -407,7 +418,8 @@ export const storageTools: ToolDef[] = [
   defineTool({
     name: "list_object_storage_buckets",
     title: "List object storage buckets",
-    description: "List the buckets within an object storage unit.",
+    description:
+      "List the buckets within an object storage unit. s3Path is the URL of the bucket; a public object in it opens at s3Path followed by /<key>.",
     group: "storage",
     sdkRef: "objectStorage.listBucketsObjectStorage",
     readOnly: true,
@@ -502,6 +514,18 @@ export const storageTools: ToolDef[] = [
     idempotent: true,
     inputSchema: setObjectStorageQuotaShape,
     run: (client, args) => client.objectStorage.setUserQuotaObjectStorage(args),
+  }),
+  defineTool({
+    name: "set_object_storage_usage_alert",
+    title: "Set object storage usage alert",
+    description:
+      "Set the usage level, in GB, at which an object storage unit sends one email alert to the account, or send thresholdGb null to remove the alert. The alert arms again when usage drops below 90% of the level or the level changes. The alert does not limit storage; to cap a unit, use set_object_storage_quota.",
+    group: "storage",
+    sdkRef: "objectStorage.setUsageAlertObjectStorage",
+    readOnly: false,
+    idempotent: true,
+    inputSchema: setObjectStorageUsageAlertShape,
+    run: (client, args) => client.objectStorage.setUsageAlertObjectStorage(args),
   }),
   defineTool({
     name: "delete_object_storage_unit",

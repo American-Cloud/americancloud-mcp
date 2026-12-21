@@ -70,6 +70,7 @@ export const TOOL_PERMISSIONS: Readonly<Record<string, string>> = {
   "objectStorage.deleteAccessKeyObjectStorage": "cmp:objectstorage:manage",
   "objectStorage.getCostEstimateObjectStorage": "cmp:objectstorage:read",
   "objectStorage.setUserQuotaObjectStorage": "cmp:objectstorage:manage",
+  "objectStorage.setUsageAlertObjectStorage": "cmp:objectstorage:manage",
   "objectStorage.deleteUnitObjectStorage": "cmp:objectstorage:manage",
   "objectStorage.deleteBucketObjectStorage": "cmp:objectstorage:manage",
   "kubernetes.listVersionsKubernetes": "cmp:kubernetes:read",

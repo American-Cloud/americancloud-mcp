@@ -344,7 +344,7 @@ export const computeTools: ToolDef[] = [
     name: "scale_vm",
     title: "Scale VM",
     description:
-      "Change a VM's vCPU count and/or memory. The new size must stay within the VM package limits (see list_vm_packages). May require a restart to take effect.",
+      "Change a VM's vCPU count and/or memory. The new size must stay within the VM package limits (see list_vm_packages). May require a restart to take effect. A VM whose legacyPlan is true (see get_vm) is on an older fixed-size plan: the user moves it to a current plan in the console first, and until then the API answers code vm_resize_not_supported.",
     group: "compute",
     sdkRef: "vms.scaleVms",
     readOnly: false,
