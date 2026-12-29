@@ -308,7 +308,7 @@ export const computeTools: ToolDef[] = [
     name: "reset_vm_password",
     title: "Reset VM password",
     description:
-      "Reset the password of a VM's login user (cloud on Linux images). Provide a password to set it explicitly, or omit it to have one generated and returned in the response.",
+      "Reset the password of a VM's login user (cloud on Linux images). The VM must be stopped, or the call answers 409 and the password does not change. Stop it with power_vm first, and ask the user before you stop the VM. Provide a password to set it explicitly, or omit it to have one generated and returned in the response.",
     group: "compute",
     sdkRef: "vms.resetPasswordVms",
     readOnly: false,

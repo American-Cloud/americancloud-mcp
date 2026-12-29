@@ -8,6 +8,43 @@ See [`VERSIONING.md`](./VERSIONING.md) for how MCP versions relate to the SDK an
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+A DNS name can now hold several A, AAAA and SRV records (API 1.14.0).
+
+### Added
+
+- `update_dns_record`: `currentContent`, `currentPriority`, `currentWeight`
+  and `currentPort`. They select one value when the name and the type hold
+  more than one.
+- `delete_dns_record`: `priority`, `weight` and `port`. With `content`, they
+  select one value to remove.
+
+### Changed
+
+- The server uses `@americancloud/sdk` 1.14.0, which tracks API 1.14.0. No
+  tool is removed or renamed.
+- `create_dns_record` adds a second A, AAAA or SRV record on a name. Before,
+  it replaced the first one. A value that the name holds already answers
+  `409`. The description tells the assistant to change a value with
+  `update_dns_record`.
+- `update_dns_record` needs `currentContent` when the name and the type hold
+  more than one value. Without it, the answer is `400`. Before, the update
+  added a value. On a single MX, NS or TXT value, the update replaces that
+  value.
+- `delete_dns_record`: `content` also selects one A, AAAA or SRV value.
+  Without `content`, the delete removes all values of the name and the type.
+  The description tells the assistant to read the values first with
+  `list_dns_records`.
+- One TTL applies to all values with the same name and type. The `ttl` text
+  of `create_dns_record` and `update_dns_record` says so.
+- `reset_vm_password` answers `409` when the VM is not stopped. The
+  description tells the assistant to stop the VM first with `power_vm`, and
+  to ask the user before the stop.
+- `create_database`: `sshKey` is the name of an SSH key on your account. A
+  different value answers `400` with `code` `ssh_key_not_found`.
+- `modify_database_load_balancer`: `loadBalancerIP` is an IPv4 address.
+
 ## [0.11.0] - 2026-12-21
 
 ### Added

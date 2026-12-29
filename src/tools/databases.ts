@@ -27,7 +27,10 @@ const listDatabasesShape = {
 const createDatabaseShape = {
   userClusterId: z.string().optional().describe("Optional caller-supplied cluster ID."),
   dbClusterName: z.string().min(1).describe("Database cluster name."),
-  sshKey: z.string().optional().describe("SSH key pair name for node access (from list_ssh_keys)."),
+  sshKey: z
+    .string()
+    .optional()
+    .describe("Name of an SSH key on your account, for node access (from list_ssh_keys)."),
   offeringId: z.string().optional().describe("Offering ID (from list_database_offerings). Provide offeringId or offeringName."),
   offeringName: z.string().optional().describe("Offering name, as an alternative to offeringId."),
   regionId: z.string().describe("Database region ID (from list_database_regions)."),
@@ -114,7 +117,7 @@ const modifyDatabaseLoadBalancerShape = {
   clusterId,
   type: lbType,
   cidr: z.string().optional().describe("Allowed CIDR for the load balancer."),
-  loadBalancerIP: z.string().optional().describe("Specific load balancer IP to use."),
+  loadBalancerIP: z.string().optional().describe("Specific load balancer IPv4 address to use."),
 } satisfies Record<keyof AmericancloudApi.ModifyLoadBalancerRequestDto, z.ZodTypeAny>;
 const deleteDatabaseLoadBalancerShape = {
   clusterId,

@@ -22,7 +22,7 @@ const ttl = z
   .max(86400)
   .optional()
   .describe(
-    "Time to live in seconds (60–86400). Omit to use the default, 14400 seconds. For MX, NS and TXT records, one TTL applies to all values with that name and type, so a create or an update sets the TTL of each of them.",
+    "Time to live in seconds (60–86400). Omit to use the default, 14400 seconds. One TTL applies to all values with the same name and type, so a create or an update sets the TTL of each of them.",
   );
 const priority = z
   .number()
@@ -31,6 +31,39 @@ const priority = z
   .describe("Priority. Required for MX and SRV records; ignored otherwise.");
 const weight = z.number().int().optional().describe("Weight. Required for SRV records.");
 const port = z.number().int().optional().describe("Port. Required for SRV records.");
+
+// The selectors name one value of a name that holds more than one. The update
+// and the delete use them; a name with one value needs none of them.
+const currentContent = z
+  .string()
+  .optional()
+  .describe(
+    "Present value of the record to update, as list_dns_records shows it. Required when the name and type hold more than one value.",
+  );
+const selectPriority = (action: string) =>
+  z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      `Priority of the MX or SRV value to ${action}. Use it when several values have the same target.`,
+    );
+const selectWeight = (action: string) =>
+  z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      `Weight of the SRV value to ${action}. Use it when several values have the same target.`,
+    );
+const selectPort = (action: string) =>
+  z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      `Port of the SRV value to ${action}. Use it when several values have the same target.`,
+    );
 
 // ── zone shapes ────────────────────────────────────────────────────────────
 const listDnsZonesShape = {
@@ -84,6 +117,10 @@ const updateDnsRecordShape = {
   priority,
   weight,
   port,
+  currentContent,
+  currentPriority: selectPriority("update"),
+  currentWeight: selectWeight("update"),
+  currentPort: selectPort("update"),
 } satisfies Record<keyof UpdateRecordDto, z.ZodTypeAny>;
 
 type _CheckUpdateRecord =
@@ -99,8 +136,11 @@ const deleteDnsRecordShape = {
     .string()
     .optional()
     .describe(
-      "Specific value to remove. Provide to delete one entry from a multi-value MX/NS/TXT set; omit to delete all values for this name and type.",
+      "Specific value to remove, as list_dns_records shows it. Provide it to delete one value of a name that holds more than one; omit it to delete all values for this name and type.",
     ),
+  priority: selectPriority("remove"),
+  weight: selectWeight("remove"),
+  port: selectPort("remove"),
 } satisfies Record<keyof AmericancloudApi.DeleteRecordBody, z.ZodTypeAny>;
 
 export const dnsTools: ToolDef[] = [
@@ -158,7 +198,7 @@ export const dnsTools: ToolDef[] = [
     name: "create_dns_record",
     title: "Create DNS record",
     description:
-      'Create a DNS record in a zone (A, AAAA, CNAME, MX, NS, SRV, TXT). Use "@" as the name for the zone apex. MX and SRV require priority; SRV also requires weight and port.',
+      'Create a DNS record in a zone (A, AAAA, CNAME, MX, NS, SRV, TXT). A name can hold several values of one type, so a create on a name that has a record adds a value; to change a value, use update_dns_record. A value that the name holds already answers 409. Use "@" as the name for the zone apex. MX and SRV require priority; SRV also requires weight and port.',
     group: "dns",
     sdkRef: "dnsRecords.createDnsRecords",
     readOnly: false,
@@ -170,7 +210,7 @@ export const dnsTools: ToolDef[] = [
     name: "update_dns_record",
     title: "Update DNS record",
     description:
-      "Update an existing DNS record. Identify the record to change with currentName + currentType, then supply the new name, type, content, and optional ttl/priority/weight/port. An omitted ttl resets to 14400 seconds, so send the current ttl from list_dns_records to keep it. Requires the zone ID.",
+      "Update one DNS record value. Identify the record with currentName + currentType, then supply the new name, type, content, and optional ttl/priority/weight/port. When the name and type hold more than one value, also send currentContent from list_dns_records to select the value to replace. An omitted ttl resets to 14400 seconds, so send the current ttl from list_dns_records to keep it. Requires the zone ID.",
     group: "dns",
     sdkRef: "dnsRecords.updateDnsRecords",
     readOnly: false,
@@ -182,7 +222,7 @@ export const dnsTools: ToolDef[] = [
     name: "delete_dns_record",
     title: "Delete DNS record",
     description:
-      "Delete a DNS record from a zone by name and type. For multi-value sets (MX/NS/TXT), pass content to remove a single entry; omit content to remove all values for that name and type. Cannot be undone.",
+      "Delete DNS records from a zone by name and type. Pass content to remove one value of a name that holds several; omit content to remove all values for that name and type. Check the values first with list_dns_records. Cannot be undone.",
     group: "dns",
     sdkRef: "dnsRecords.deleteDnsRecords",
     readOnly: false,
